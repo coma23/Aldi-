@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Mis Cartas</title>
+  <meta name="description" content="Registro personal de cartas Topps y Panini de fútbol y baloncesto">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mis Cartas">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="viewTitle">Colección</h1>
+    <span id="topCount" class="muted"></span>
+  </header>
+
+  <main id="main">
+    <!-- COLECCIÓN -->
+    <section id="view-list" class="view active">
+      <div class="search">
+        <input id="q" type="search" placeholder="Buscar jugador, equipo, set, año…" autocomplete="off">
+      </div>
+      <div class="chips" id="sportChips">
+        <button class="chip active" data-sport="">Todas</button>
+        <button class="chip" data-sport="futbol">⚽ Fútbol</button>
+        <button class="chip" data-sport="baloncesto">🏀 Baloncesto</button>
+      </div>
+      <div class="filters">
+        <select id="fBrand"><option value="">Marca</option></select>
+        <select id="fStatus">
+          <option value="owned">En colección</option>
+          <option value="">Todos los estados</option>
+          <option value="venta">En venta</option>
+          <option value="vendida">Vendidas</option>
+          <option value="wishlist">Wishlist</option>
+        </select>
+        <select id="fSpecial">
+          <option value="">Especiales</option>
+          <option value="rc">Rookies (RC)</option>
+          <option value="auto">Autógrafos</option>
+          <option value="patch">Parche / Memorabilia</option>
+          <option value="numbered">Numeradas</option>
+          <option value="graded">Gradeadas</option>
+          <option value="fav">Favoritas ★</option>
+        </select>
+        <select id="fSort">
+          <option value="recent">Recientes</option>
+          <option value="player">Jugador A‑Z</option>
+          <option value="value">Mayor valor</option>
+          <option value="season">Temporada</option>
+        </select>
+      </div>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty hidden">
+        <div class="empty-icon">🃏</div>
+        <p><strong>Aún no hay cartas aquí.</strong></p>
+        <p class="muted">Pulsa <b>＋</b> abajo para añadir la primera.</p>
+      </div>
+    </section>
+
+    <!-- ESTADÍSTICAS -->
+    <section id="view-stats" class="view"></section>
+
+    <!-- AJUSTES -->
+    <section id="view-settings" class="view">
+      <div class="panel">
+        <h2>Preferencias</h2>
+        <label class="row">Moneda
+          <select id="sCurrency">
+            <option value="EUR">Euro (€)</option>
+            <option value="USD">Dólar ($)</option>
+            <option value="GBP">Libra (£)</option>
+            <option value="MXN">Peso MX</option>
+          </select>
+        </label>
+      </div>
+      <div class="panel">
+        <h2>Copia de seguridad</h2>
+        <p class="muted small">Tus cartas se guardan solo en este iPhone. Haz una copia de vez en cuando y guárdala en Archivos / iCloud Drive.</p>
+        <button class="btn" id="btnExport">⬇️ Exportar copia (JSON, con fotos)</button>
+        <button class="btn" id="btnCsv">📊 Exportar a Excel (CSV)</button>
+        <label class="btn">⬆️ Importar copia
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </label>
+        <p id="storageInfo" class="muted small"></p>
+      </div>
+      <div class="panel">
+        <h2>Instalar en el iPhone</h2>
+        <ol class="small">
+          <li>Abre esta página en <b>Safari</b>.</li>
+          <li>Pulsa el botón <b>Compartir</b> (cuadrado con flecha).</li>
+          <li>Elige <b>“Añadir a pantalla de inicio”</b>.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h2>Zona peligrosa</h2>
+        <button class="btn danger" id="btnWipe">🗑️ Borrar todas las cartas</button>
+      </div>
+      <p class="muted small center">Mis Cartas · v1.0</p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="list"><span>🗂️</span>Colección</button>
+    <button class="tab add" id="btnAdd" aria-label="Añadir carta"><span>＋</span></button>
+    <button class="tab" data-view="stats"><span>📈</span>Resumen</button>
+    <button class="tab" data-view="settings"><span>⚙️</span>Ajustes</button>
+  </nav>
+
+  <!-- DETALLE -->
+  <div id="detail" class="sheet hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- FORMULARIO -->
+  <div id="formSheet" class="sheet hidden" role="dialog" aria-modal="true">
+    <form id="cardForm" class="sheet-inner" novalidate>
+      <div class="sheet-head">
+        <button type="button" class="link" data-close>Cancelar</button>
+        <h2 id="formTitle">Nueva carta</h2>
+        <button type="submit" class="link strong">Guardar</button>
+      </div>
+
+      <div class="photos">
+        <label class="photo-slot" data-slot="photoFront">
+          <img alt=""><span>📷 Frontal</span>
+          <input type="file" accept="image/*" hidden>
+        </label>
+        <label class="photo-slot" data-slot="photoBack">
+          <img alt=""><span>📷 Trasera</span>
+          <input type="file" accept="image/*" hidden>
+        </label>
+      </div>
+
+      <fieldset>
+        <legend>Carta</legend>
+        <div class="seg" id="segSport">
+          <button type="button" data-v="futbol">⚽ Fútbol</button>
+          <button type="button" data-v="baloncesto">🏀 Baloncesto</button>
+        </div>
+        <label>Jugador *<input name="player" required autocomplete="off" list="dlPlayers"></label>
+        <label>Equipo<input name="team" autocomplete="off" list="dlTeams"></label>
+        <div class="two">
+          <label>Marca<select name="brand"></select></label>
+          <label>Temporada / Año<input name="season" placeholder="2024-25" list="dlSeasons"></label>
+        </div>
+        <label>Colección / Set<input name="set" placeholder="Prizm, Chrome, Select…" list="dlSets" autocomplete="off"></label>
+        <div class="two">
+          <label>Nº de carta<input name="number" placeholder="#123"></label>
+          <label>Paralelo / Color<input name="parallel" placeholder="Silver, Gold…" list="dlParallels"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Características</legend>
+        <div class="toggles" id="flags">
+          <button type="button" data-f="rc">RC Rookie</button>
+          <button type="button" data-f="auto">✍️ Autógrafo</button>
+          <button type="button" data-f="patch">🧵 Parche / Memo</button>
+          <button type="button" data-f="insert">Inserto</button>
+          <button type="button" data-f="sp">Short Print</button>
+          <button type="button" data-f="oneOfOne">1/1</button>
+        </div>
+        <div class="two">
+          <label>Numerada (copia)<input name="serialNo" inputmode="numeric" placeholder="23"></label>
+          <label>de (tirada)<input name="serialOf" inputmode="numeric" placeholder="99"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Estado y gradeo</legend>
+        <div class="two">
+          <label>Gradeo<select name="grader">
+            <option value="">Sin gradear</option>
+            <option>PSA</option><option>BGS</option><option>SGC</option><option>CGC</option><option>Otra</option>
+          </select></label>
+          <label>Nota<input name="grade" inputmode="decimal" placeholder="10"></label>
+        </div>
+        <label>Condición (si no está gradeada)<select name="condition">
+          <option value="">—</option>
+          <option>Mint</option><option>Near Mint</option><option>Excelente</option><option>Buena</option><option>Dañada</option>
+        </select></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Dinero</legend>
+        <label>Situación<select name="status">
+          <option value="coleccion">En colección</option>
+          <option value="venta">En venta</option>
+          <option value="vendida">Vendida</option>
+          <option value="wishlist">Wishlist (la quiero)</option>
+        </select></label>
+        <div class="two">
+          <label>Precio compra<input name="purchasePrice" inputmode="decimal" placeholder="0"></label>
+          <label>Valor actual<input name="marketValue" inputmode="decimal" placeholder="0"></label>
+        </div>
+        <div class="two">
+          <label>Fecha compra<input name="purchaseDate" type="date"></label>
+          <label>Cantidad<input name="quantity" inputmode="numeric" placeholder="1"></label>
+        </div>
+        <label class="sold-only">Precio de venta<input name="soldPrice" inputmode="decimal" placeholder="0"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Otros</legend>
+        <label>Ubicación<input name="location" placeholder="Binder 1, caja azul…" list="dlLocations"></label>
+        <label>Notas<textarea name="notes" rows="3" placeholder="Dónde la compré, sobre de origen…"></textarea></label>
+      </fieldset>
+      <div class="pad-bottom"></div>
+    </form>
+  </div>
+
+  <datalist id="dlPlayers"></datalist>
+  <datalist id="dlTeams"></datalist>
+  <datalist id="dlSets"></datalist>
+  <datalist id="dlSeasons"></datalist>
+  <datalist id="dlParallels"></datalist>
+  <datalist id="dlLocations"></datalist>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
