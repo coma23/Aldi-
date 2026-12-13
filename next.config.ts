@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./dev.db"],
   },
+  // "Mis Cartas" is a standalone PWA in public/cartas. Short URL for it.
+  async redirects() {
+    return [
+      { source: "/cartas", destination: "/cartas/index.html", permanent: false },
+    ];
+  },
   images: {
     // Seed photos are locally-generated placeholder SVGs (public/photos).
     // Replace them with real JPEG/WebP files and this can be removed —
