@@ -1,6 +1,6 @@
 // Service worker: guarda la app en caché para que abra sin conexión.
 // Sube VERSION cada vez que cambies index.html, app.js o styles.css.
-const VERSION = "mis-cartas-v1";
+const VERSION = "mis-cartas-v2";
 const SHELL = ["./", "./index.html", "./app.js", "./styles.css", "./manifest.webmanifest",
   "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 
@@ -14,7 +14,7 @@ self.addEventListener("activate", (e) => {
 });
 // Red primero (para recibir actualizaciones), caché si no hay conexión.
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).pathname.startsWith("/api/")) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

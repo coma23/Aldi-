@@ -54,7 +54,7 @@ let cards = [];
 let editing = null;      // carta que se edita (o null si es nueva)
 let draftPhotos = {};    // fotos en el formulario
 const filters = { q: "", sport: "", brand: "", status: "owned", special: "", sort: "recent" };
-const settings = Object.assign({ currency: "EUR" }, JSON.parse(localStorage.getItem("mc-settings") || "{}"));
+const settings = Object.assign({ currency: "EUR", pin: "", autoAI: true }, JSON.parse(localStorage.getItem("mc-settings") || "{}"));
 
 // ---------- Utilidades ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -290,6 +290,8 @@ function openForm(card = null, isCopy = false) {
   $$("#flags button").forEach((b) => b.classList.toggle("on", !!c.flags?.[b.dataset.f]));
   setPhoto("photoFront", c.photoFront); setPhoto("photoBack", c.photoBack);
   updateSoldField(); fillSets();
+  setAIStatus("");
+  $$(".ai-filled", form).forEach((el) => el.classList.remove("ai-filled"));
   $("#formSheet").classList.remove("hidden");
   $("#formSheet").scrollTop = 0;
 }
@@ -365,8 +367,59 @@ $$(".photo-slot input").forEach((input) => {
     const slot = input.closest(".photo-slot").dataset.slot;
     try { setPhoto(slot, await compressImage(file)); } catch (err) { toast(err.message); }
     input.value = "";
+    if (slot === "photoFront" && !editing && settings.autoAI && settings.pin) recognize();
   });
 });
+
+// ---------- Reconocimiento con IA ----------
+function setAIStatus(html, kind = "") {
+  const el = $("#aiStatus");
+  el.innerHTML = html;
+  el.className = "ai-status" + (kind ? " " + kind : "") + (html ? "" : " hidden");
+}
+function fillField(name, value) {
+  const el = form[name];
+  if (!el || value === undefined || value === null || value === "") return;
+  if (String(el.value).trim()) return; // no pisar lo que ya escribiste
+  el.value = value;
+  el.classList.add("ai-filled");
+}
+async function recognize() {
+  if (!draftPhotos.photoFront) return toast("Primero añade la foto frontal");
+  if (!settings.pin) return toast("Configura el PIN en Ajustes");
+  if (!navigator.onLine) return toast("Necesitas conexión a internet");
+  const btn = $("#btnAI");
+  btn.disabled = true;
+  btn.textContent = "⏳ Leyendo la carta…";
+  setAIStatus("Analizando la foto, tarda unos segundos…");
+  try {
+    const res = await fetch("/api/cartas/reconocer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-cartas-pin": settings.pin },
+      body: JSON.stringify({ front: draftPhotos.photoFront, back: draftPhotos.photoBack || undefined }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Error " + res.status);
+    const c = data.card;
+    if (c.sport) setSport(c.sport);
+    if (c.brand) { form.brand.value = c.brand; form.brand.classList.add("ai-filled"); fillSets(); }
+    for (const k of ["player", "team", "season", "set", "number", "parallel", "serialNo", "serialOf", "grade"]) fillField(k, c[k]);
+    if (c.grader && !form.grader.value) { form.grader.value = c.grader; form.grader.classList.add("ai-filled"); }
+    for (const [k, v] of Object.entries(c.flags || {})) {
+      if (v) $(`#flags button[data-f="${k}"]`)?.classList.add("on");
+    }
+    const conf = { alta: "✅ Confianza alta", media: "🟡 Confianza media", baja: "⚠️ Confianza baja" }[c.confidence] || "";
+    setAIStatus(`<b>${conf}</b> · Revisa los campos marcados en morado antes de guardar.` +
+      (c.observations ? `<br><span class="muted">${esc(c.observations)}</span>` : ""), c.confidence === "alta" ? "" : "warn");
+  } catch (err) {
+    setAIStatus("No se pudo reconocer: " + esc(err.message), "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ Reconocer datos con IA";
+  }
+}
+$("#btnAI").addEventListener("click", recognize);
+form.addEventListener("input", (e) => e.target.classList?.remove("ai-filled"));
 
 // ---------- Resumen / estadísticas ----------
 function bars(title, groups) {
@@ -442,7 +495,7 @@ function download(name, content, type) {
 }
 const stamp = () => new Date().toISOString().slice(0, 10);
 $("#btnExport").addEventListener("click", () => {
-  const data = { app: "mis-cartas", version: 1, exportedAt: new Date().toISOString(), settings, cards };
+  const data = { app: "mis-cartas", version: 1, exportedAt: new Date().toISOString(), settings: { currency: settings.currency }, cards };
   download(`mis-cartas-${stamp()}.json`, JSON.stringify(data), "application/json");
 });
 $("#btnCsv").addEventListener("click", () => {
@@ -480,8 +533,13 @@ $("#btnWipe").addEventListener("click", async () => {
   if (!confirm("¿Seguro? Te recomiendo exportar una copia antes.")) return;
   await dbClear(); cards = []; renderList(); toast("Colección borrada");
 });
+function saveSettings() { localStorage.setItem("mc-settings", JSON.stringify(settings)); }
+$("#sPin").addEventListener("change", (e) => { settings.pin = e.target.value.trim(); saveSettings(); toast(settings.pin ? "PIN guardado" : "PIN borrado"); });
+$("#sAuto").addEventListener("change", (e) => { settings.autoAI = e.target.checked; saveSettings(); });
 async function renderStorage() {
   $("#sCurrency").value = settings.currency;
+  $("#sPin").value = settings.pin;
+  $("#sAuto").checked = settings.autoAI;
   if (!navigator.storage?.estimate) return;
   const { usage } = await navigator.storage.estimate();
   const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
