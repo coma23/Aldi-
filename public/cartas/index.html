@@ -82,6 +82,12 @@
         </label>
       </div>
       <div class="panel">
+        <h2>✨ Reconocimiento con IA</h2>
+        <p class="muted small">Al añadir la foto frontal, la app lee la carta y rellena los datos por ti. Necesita el PIN que configuraste en el servidor.</p>
+        <label class="row">PIN<input id="sPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Tu PIN"></label>
+        <label class="row">Reconocer al hacer la foto<input id="sAuto" type="checkbox"></label>
+      </div>
+      <div class="panel">
         <h2>Copia de seguridad</h2>
         <p class="muted small">Tus cartas se guardan solo en este iPhone. Haz una copia de vez en cuando y guárdala en Archivos / iCloud Drive.</p>
         <button class="btn" id="btnExport">⬇️ Exportar copia (JSON, con fotos)</button>
@@ -103,7 +109,7 @@
         <h2>Zona peligrosa</h2>
         <button class="btn danger" id="btnWipe">🗑️ Borrar todas las cartas</button>
       </div>
-      <p class="muted small center">Mis Cartas · v1.0</p>
+      <p class="muted small center">Mis Cartas · v1.1</p>
     </section>
   </main>
 
@@ -136,6 +142,8 @@
           <input type="file" accept="image/*" hidden>
         </label>
       </div>
+      <button type="button" class="btn ai" id="btnAI">✨ Reconocer datos con IA</button>
+      <div id="aiStatus" class="ai-status hidden"></div>
 
       <fieldset>
         <legend>Carta</legend>
