@@ -10,6 +10,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Same default as src/lib/db.ts so the demo build works without env vars.
+    url: process.env["DATABASE_URL"] ?? "file:./dev.db",
   },
 });
